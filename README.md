@@ -7,8 +7,7 @@ Install Node.js **24 LTS** and Git first. After cloning the repository or extrac
 npm ci
 npm test
 npm start
-```
-Open **http://localhost:3000**. Customer tracking is at **http://localhost:3000/track**. The server builds the UI automatically and seeds the database from `data/orders.json` on its first run. Tests use an isolated in-memory database and do not modify the demonstration database.
+``` The server builds the UI automatically and seeds the database from `data/orders.json` on its first run. Tests use an isolated in-memory database and do not modify the demonstration database.
 
 The default business date is **Monday 11 January 2027** in `server/config.ts`. Set `PAPERTRAIL_TODAY` to a different ISO date if needed; e.g. PowerShell: `$env:PAPERTRAIL_TODAY="2027-01-12"` before starting. Stop the server before deleting `data/orders.sqlite` to reset the demo. Data otherwise persists across restarts.
 
@@ -20,13 +19,8 @@ The default business date is **Monday 11 January 2027** in `server/config.ts`. S
 
 Try PT-1003 with `mei.tanaka@example.com` to see email normalization. Try PT-1009 to see a missing legacy hold reason. PT-1007/1008 are flagged as possible duplicates.
 
-## Rules and decisions
-1. **SLA** is calculated from the received date, excluding that date, weekends only. Due date is based on service target (10/7/3 working days); public holidays excluded from consideration as instructed. A target of 10 days for PT-1001 yields 7 January. Late means due date strictly before the demo date and not delivered. At risk means due today through the second following working day, inclusive. Delivered orders never appear late or at risk.
-2. **Customer needed-by** is separate from SLA, not a new service target. It affects priority only. Dates are ISO strings and working-day calculations use UTC to avoid timezone problems.
-3. **Hold** does not stop the SLA clock because the brief does not specify pausing. Resume restores the preceding stage and clears the active hold metadata; stageSince resets to the business date of the action. Delivered is terminal. Hold requires nonblank reason. A stale expected stage is rejected. The API accepts actions rather than user-controlled stage values; actions and audit inserts are atomic in a transaction.
-4. **Untidy data**: normalize email case and trim whitespace. Use reference as primary key; never deduplicate by customer alone. Same email/service/received date indicates a possible duplicate, not proof; retain both references. PT-1009 has no original hold reason; display a warning and permit valid resume rather than fabricate information. No fictional pre-import history is generated.
-5. **Audit dates**: the configured date is used for business status and risk; history uses actual clock timestamps for when the app's change was made.
-6. **Security scope**: the brief says staff login is not needed; operations routes therefore assume an internal trusted demo. Do not deploy publicly with real customer data without authentication, authorization, rate limiting and appropriate privacy protections. The customer route uses POST and returns a generic mismatch error and explicit safe-field projection. Reference+email alone is not strong authentication.
+
+  
 
 ## Part 2 — picking ten orders (under 200 words)
 I rank open, actionable orders by the earlier of their service due date and the customer-needed date (if supplied). This prioritizes orders overdue or due soon and recognizes a customer's earlier deadline even when the service target is later. Ties are broken by SLA due date, stage-entry date, then reference so the result is reproducible. I exclude delivered and blocked orders, and show the latter in a separate follow-up list; a blocked order cannot be advanced until its blocker is resolved. Possible duplicates stay visible with warnings instead of being silently removed. If fewer than ten orders can be worked on, the queue returns fewer. This approach could pick badly if a quick, less urgent order could be completed before a long-running urgent order, or if an urgent hold can be resolved immediately. I'd ask the operations lead about expected effort, external dependencies and whether resolving holds counts toward her ten orders.
